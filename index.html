@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clinical Trial Results | Search Your Medication</title>
+<meta name="description" content="Search any drug name to see clinical trial results, adverse events, and outcomes from ClinicalTrials.gov. What the trial data actually shows.">
+<style>
+:root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #58a6ff;
+    --accent-dim: #1f6feb;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+    --orange: #db6d28;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+}
+.container { max-width: 900px; margin: 0 auto; padding: 20px; }
+
+/* Header */
+header {
+    text-align: center;
+    padding: 40px 20px 30px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 30px;
+}
+header h1 {
+    font-size: 1.8em;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+header .subtitle {
+    color: var(--text-dim);
+    font-size: 1.05em;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+/* Search */
+.search-box {
+    position: relative;
+    max-width: 600px;
+    margin: 0 auto 30px;
+}
+#search-input {
+    width: 100%;
+    padding: 14px 18px;
+    font-size: 1.1em;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+}
+#search-input:focus { border-color: var(--accent); }
+#search-input::placeholder { color: var(--text-dim); }
+.search-hint {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.85em;
+    margin-top: 8px;
+}
+
+/* Stats bar */
+.stats-bar {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    padding: 15px;
+    background: var(--card);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+}
+.stat {
+    text-align: center;
+}
+.stat-value {
+    font-size: 1.4em;
+    font-weight: 700;
+    color: var(--accent);
+}
+.stat-label {
+    font-size: 0.8em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Results list */
+#results { margin-bottom: 30px; }
+.result-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+}
+.result-item:hover { border-color: var(--accent); }
+.result-name {
+    font-weight: 600;
+    font-size: 1.05em;
+    text-transform: capitalize;
+}
+.result-meta {
+    color: var(--text-dim);
+    font-size: 0.85em;
+    margin-top: 3px;
+}
+.result-stats {
+    text-align: right;
+    flex-shrink: 0;
+    margin-left: 15px;
+}
+.result-trials {
+    font-weight: 600;
+    color: var(--accent);
+}
+.result-enrolled {
+    font-size: 0.85em;
+    color: var(--text-dim);
+}
+#loading {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-dim);
+}
+#no-results {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-dim);
+    display: none;
+}
+
+/* Detail view */
+#detail-view { display: none; }
+.back-btn {
+    display: inline-block;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 0.95em;
+    margin-bottom: 15px;
+    border: none;
+    background: none;
+    padding: 0;
+}
+.back-btn:hover { text-decoration: underline; }
+
+.drug-header {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 25px;
+    margin-bottom: 20px;
+}
+.drug-name {
+    font-size: 1.6em;
+    font-weight: 700;
+    text-transform: capitalize;
+    margin-bottom: 10px;
+}
+.drug-overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+.overview-item {
+    text-align: center;
+    padding: 10px;
+    background: var(--bg);
+    border-radius: 6px;
+}
+.overview-value {
+    font-size: 1.3em;
+    font-weight: 700;
+}
+.overview-label {
+    font-size: 0.75em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-top: 2px;
+}
+
+/* Section cards */
+.section-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 15px;
+}
+.section-title {
+    font-size: 1.1em;
+    font-weight: 600;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+}
+.section-note {
+    font-size: 0.85em;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+}
+
+/* Tags */
+.tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag {
+    display: inline-block;
+    padding: 4px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 0.82em;
+    color: var(--text-dim);
+}
+.tag-count {
+    color: var(--accent);
+    font-weight: 600;
+    margin-left: 4px;
+}
+
+/* Adverse events table */
+.ae-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9em;
+}
+.ae-table th, .ae-table td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+.ae-table th {
+    color: var(--text-dim);
+    font-weight: 600;
+    font-size: 0.85em;
+    text-transform: uppercase;
+}
+.ae-table tr:hover { background: rgba(88, 166, 255, 0.05); }
+.ae-serious { color: var(--red); }
+.ae-common { color: var(--yellow); }
+
+/* Trial cards */
+.trial-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 15px;
+    margin-bottom: 10px;
+}
+.trial-title {
+    font-weight: 600;
+    font-size: 0.95em;
+    margin-bottom: 6px;
+}
+.trial-title a {
+    color: var(--accent);
+    text-decoration: none;
+}
+.trial-title a:hover { text-decoration: underline; }
+.trial-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.82em;
+    color: var(--text-dim);
+}
+.trial-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 0.78em;
+    font-weight: 600;
+}
+.badge-phase { background: var(--accent-dim); color: var(--text); }
+.badge-industry { background: rgba(219, 109, 40, 0.3); color: var(--orange); }
+.badge-academic { background: rgba(63, 185, 80, 0.2); color: var(--green); }
+
+/* Outcomes */
+.outcome-item {
+    padding: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin-bottom: 8px;
+}
+.outcome-type {
+    font-size: 0.75em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+.outcome-primary { color: var(--accent); }
+.outcome-secondary { color: var(--text-dim); }
+.outcome-title { font-size: 0.9em; margin-bottom: 4px; }
+.outcome-result {
+    font-size: 0.85em;
+    color: var(--text-dim);
+}
+.p-value {
+    font-weight: 600;
+}
+.p-sig { color: var(--green); }
+.p-nonsig { color: var(--red); }
+
+/* Footer */
+footer {
+    border-top: 1px solid var(--border);
+    padding: 25px 20px;
+    margin-top: 40px;
+    color: var(--text-dim);
+    font-size: 0.85em;
+    text-align: center;
+}
+footer a {
+    color: var(--accent);
+    text-decoration: none;
+}
+footer a:hover { text-decoration: underline; }
+.footer-note {
+    max-width: 600px;
+    margin: 10px auto 0;
+    font-size: 0.8em;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+    .container { padding: 12px; }
+    header { padding: 25px 12px 20px; }
+    header h1 { font-size: 1.4em; }
+    .stats-bar { gap: 15px; padding: 12px; }
+    .result-item { flex-direction: column; align-items: flex-start; }
+    .result-stats { text-align: left; margin-left: 0; margin-top: 5px; }
+    .drug-overview { grid-template-columns: repeat(2, 1fr); }
+    .ae-table { font-size: 0.8em; }
+    .ae-table th, .ae-table td { padding: 5px 6px; }
+}
+
+/* Print */
+@media print {
+    body { background: white; color: black; }
+    .search-box, .back-btn, footer { display: none; }
+    .result-item, .section-card, .drug-header, .trial-card {
+        background: white;
+        border: 1px solid #ccc;
+    }
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Clinical Trial Results</h1>
+    <p class="subtitle">Search any drug to see what the clinical trials actually found. Adverse events, outcomes, enrollment data &mdash; from ClinicalTrials.gov.</p>
+</header>
+
+<div class="container">
+    <div class="search-box">
+        <input type="text" id="search-input" placeholder="Search by drug name (e.g. metformin, ozempic, humira)" autocomplete="off" autofocus>
+        <p class="search-hint">Start typing to search. Data from ClinicalTrials.gov &mdash; all studies with posted results.</p>
+    </div>
+
+    <div class="stats-bar" id="stats-bar">
+        <div class="stat">
+            <div class="stat-value" id="stat-drugs">...</div>
+            <div class="stat-label">Drugs Indexed</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value" id="stat-trials">...</div>
+            <div class="stat-label">Clinical Trials</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value" id="stat-enrolled">...</div>
+            <div class="stat-label">Participants</div>
+        </div>
+    </div>
+
+    <div id="search-view">
+        <div id="loading" style="display:none">Searching...</div>
+        <div id="results"></div>
+        <div id="no-results">No drugs found matching your search.</div>
+    </div>
+
+    <div id="detail-view">
+        <button class="back-btn" onclick="showSearch()">&larr; Back to search</button>
+        <div id="detail-content"></div>
+    </div>
+</div>
+
+<footer>
+    <p>Data from <a href="https://clinicaltrials.gov/" target="_blank" rel="noopener">ClinicalTrials.gov</a> (National Institutes of Health). No affiliation with NIH, FDA, or any pharmaceutical company.</p>
+    <p class="footer-note">
+        This tool surfaces publicly available data. It is not medical advice. Discuss medications with your healthcare provider.
+        Part of the <a href="https://greattombproductions.github.io/quest-board/" target="_blank" rel="noopener">Quest Board</a> &mdash; open-source tools for information transparency.
+    </p>
+</footer>
+
+<script>
+(function() {
+    var BASE = 'data/';
+    var indexCache = {};
+    var detailCache = {};
+    var meta = null;
+    var searchTimeout = null;
+
+    // Load meta
+    fetch(BASE + 'meta.json').then(function(r) { return r.json(); }).then(function(m) {
+        meta = m;
+        document.getElementById('stat-drugs').textContent = (m.drugs_indexed || 0).toLocaleString();
+        document.getElementById('stat-trials').textContent = (m.total_trials || 0).toLocaleString();
+        document.getElementById('stat-enrolled').textContent = formatNum(m.total_enrollment || 0);
+    });
+
+    function formatNum(n) {
+        if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+        if (n >= 1e3) return (n / 1e3).toFixed(0) + 'K';
+        return n.toLocaleString();
+    }
+
+    // Search
+    var input = document.getElementById('search-input');
+    input.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        var q = input.value.trim().toLowerCase();
+        if (q.length < 2) {
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('no-results').style.display = 'none';
+            return;
+        }
+        searchTimeout = setTimeout(function() { doSearch(q); }, 200);
+    });
+
+    function doSearch(query) {
+        var letter = query[0];
+        if (!letter.match(/[a-z]/)) letter = '_';
+
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('no-results').style.display = 'none';
+
+        loadIndex(letter, function(entries) {
+            document.getElementById('loading').style.display = 'none';
+
+            var matches = entries.filter(function(e) {
+                return e.name.indexOf(query) !== -1;
+            });
+
+            // Sort: exact prefix match first, then by trial count
+            matches.sort(function(a, b) {
+                var aPrefix = a.name.indexOf(query) === 0 ? 1 : 0;
+                var bPrefix = b.name.indexOf(query) === 0 ? 1 : 0;
+                if (aPrefix !== bPrefix) return bPrefix - aPrefix;
+                return b.trials - a.trials;
+            });
+
+            if (matches.length === 0) {
+                document.getElementById('results').innerHTML = '';
+                document.getElementById('no-results').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('no-results').style.display = 'none';
+            var html = '';
+            var shown = matches.slice(0, 50);
+            for (var i = 0; i < shown.length; i++) {
+                var m = shown[i];
+                html += '<div class="result-item" onclick="showDrug(\'' + escAttr(m.name) + '\',\'' + m.shard + '\',\'' + m.key + '\')">';
+                html += '<div>';
+                html += '<div class="result-name">' + esc(m.name) + '</div>';
+                html += '<div class="result-meta">' + esc(m.conditions.slice(0, 3).join(', ')) + '</div>';
+                html += '</div>';
+                html += '<div class="result-stats">';
+                html += '<div class="result-trials">' + m.trials + ' trials</div>';
+                html += '<div class="result-enrolled">' + formatNum(m.enrolled) + ' enrolled</div>';
+                html += '</div>';
+                html += '</div>';
+            }
+            if (matches.length > 50) {
+                html += '<div style="text-align:center;padding:15px;color:var(--text-dim)">Showing 50 of ' + matches.length + ' results. Refine your search.</div>';
+            }
+            document.getElementById('results').innerHTML = html;
+        });
+    }
+
+    function loadIndex(letter, cb) {
+        if (indexCache[letter]) { cb(indexCache[letter]); return; }
+        fetch(BASE + 'index/' + letter + '.json')
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                indexCache[letter] = data;
+                cb(data);
+            })
+            .catch(function() { cb([]); });
+    }
+
+    // Detail view
+    window.showDrug = function(name, shard, key) {
+        document.getElementById('search-view').style.display = 'none';
+        document.getElementById('detail-view').style.display = 'block';
+        document.getElementById('detail-content').innerHTML = '<div id="loading" style="text-align:center;padding:40px;color:var(--text-dim)">Loading drug data...</div>';
+
+        loadDetail(shard, key, function(detail) {
+            if (!detail) {
+                document.getElementById('detail-content').innerHTML = '<p style="color:var(--text-dim)">Drug data not found.</p>';
+                return;
+            }
+            renderDetail(detail);
+        });
+
+        // Update URL hash
+        history.pushState(null, '', '#' + encodeURIComponent(name));
+    };
+
+    window.showSearch = function() {
+        document.getElementById('search-view').style.display = 'block';
+        document.getElementById('detail-view').style.display = 'none';
+        history.pushState(null, '', window.location.pathname);
+    };
+
+    function loadDetail(shard, key, cb) {
+        if (detailCache[shard]) {
+            cb(detailCache[shard][key] || null);
+            return;
+        }
+        fetch(BASE + 'detail/' + shard + '.json')
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                detailCache[shard] = data;
+                cb(data[key] || null);
+            })
+            .catch(function() { cb(null); });
+    }
+
+    function renderDetail(d) {
+        var html = '';
+
+        // Header
+        html += '<div class="drug-header">';
+        html += '<div class="drug-name">' + esc(d.name) + '</div>';
+        html += '<div class="drug-overview">';
+        html += overviewItem(d.trial_count, 'Trials');
+        html += overviewItem(formatNum(d.total_enrollment), 'Enrolled');
+
+        // Count trials with results
+        var withResults = d.trials.filter(function(t) { return t.adverse_events || t.outcomes; }).length;
+        if (withResults > 0) html += overviewItem(withResults, 'With Results');
+
+        // Phases
+        var phases = d.phases.map(function(p) { return p[0].replace('PHASE', 'P'); }).join(', ');
+        if (phases) html += overviewItem(phases, 'Phases');
+
+        html += '</div></div>';
+
+        // Conditions
+        if (d.conditions.length > 0) {
+            html += '<div class="section-card">';
+            html += '<div class="section-title">Conditions Studied</div>';
+            html += '<div class="tag-list">';
+            for (var i = 0; i < Math.min(d.conditions.length, 15); i++) {
+                html += '<span class="tag">' + esc(d.conditions[i][0]) + '<span class="tag-count">' + d.conditions[i][1] + '</span></span>';
+            }
+            html += '</div></div>';
+        }
+
+        // Cross-trial adverse events
+        if (d.cross_trial_serious_events && d.cross_trial_serious_events.length > 0) {
+            html += '<div class="section-card">';
+            html += '<div class="section-title">Serious Adverse Events Across Trials</div>';
+            html += '<p class="section-note">Aggregated from all trials with posted results. Shows events reported in multiple treatment arms and studies.</p>';
+            html += '<table class="ae-table"><thead><tr>';
+            html += '<th>Event</th><th>Trials Reporting</th><th>Total Affected</th><th>Total at Risk</th>';
+            html += '</tr></thead><tbody>';
+            for (var i = 0; i < Math.min(d.cross_trial_serious_events.length, 20); i++) {
+                var ae = d.cross_trial_serious_events[i];
+                html += '<tr>';
+                html += '<td class="ae-serious">' + esc(ae.term) + '</td>';
+                html += '<td>' + ae.trial_count + '</td>';
+                html += '<td>' + (ae.total_affected || 0).toLocaleString() + '</td>';
+                html += '<td>' + (ae.total_at_risk || 0).toLocaleString() + '</td>';
+                html += '</tr>';
+            }
+            html += '</tbody></table></div>';
+        }
+
+        // Sponsors
+        if (d.sponsors.length > 0) {
+            html += '<div class="section-card">';
+            html += '<div class="section-title">Sponsors</div>';
+            html += '<div class="tag-list">';
+            for (var i = 0; i < Math.min(d.sponsors.length, 10); i++) {
+                html += '<span class="tag">' + esc(d.sponsors[i][0]) + '<span class="tag-count">' + d.sponsors[i][1] + '</span></span>';
+            }
+            html += '</div></div>';
+        }
+
+        // Individual trials
+        html += '<div class="section-card">';
+        html += '<div class="section-title">Individual Trials (' + d.trials.length + ')</div>';
+        for (var i = 0; i < d.trials.length; i++) {
+            html += renderTrial(d.trials[i]);
+        }
+        html += '</div>';
+
+        document.getElementById('detail-content').innerHTML = html;
+    }
+
+    function renderTrial(t) {
+        var html = '<div class="trial-card">';
+
+        // Title with ClinicalTrials.gov link
+        html += '<div class="trial-title"><a href="https://clinicaltrials.gov/study/' + esc(t.nct_id) + '" target="_blank" rel="noopener">' + esc(t.title) + '</a></div>';
+
+        // Meta
+        html += '<div class="trial-meta">';
+        for (var i = 0; i < t.phases.length; i++) {
+            html += '<span class="trial-badge badge-phase">' + t.phases[i].replace('PHASE', 'Phase ') + '</span>';
+        }
+        if (t.sponsor_class === 'INDUSTRY') {
+            html += '<span class="trial-badge badge-industry">Industry</span>';
+        } else {
+            html += '<span class="trial-badge badge-academic">' + esc(t.sponsor_class || 'Other') + '</span>';
+        }
+        html += '<span>' + esc(t.sponsor) + '</span>';
+        if (t.enrollment) html += '<span>' + t.enrollment.toLocaleString() + ' enrolled</span>';
+        if (t.completion_date) html += '<span>Completed ' + t.completion_date.substring(0, 7) + '</span>';
+        html += '</div>';
+
+        // Primary outcomes
+        if (t.outcomes && t.outcomes.length > 0) {
+            var primaryOutcomes = t.outcomes.filter(function(o) { return o.type === 'PRIMARY'; });
+            if (primaryOutcomes.length > 0) {
+                html += '<div style="margin-top: 10px">';
+                for (var i = 0; i < primaryOutcomes.length; i++) {
+                    var o = primaryOutcomes[i];
+                    html += '<div class="outcome-item">';
+                    html += '<div class="outcome-type outcome-primary">Primary Outcome</div>';
+                    html += '<div class="outcome-title">' + esc(o.title) + '</div>';
+
+                    // Show results if available
+                    if (o.results && o.results.length > 0 && o.groups && o.groups.length > 0) {
+                        html += '<div class="outcome-result">';
+                        for (var j = 0; j < o.groups.length && j < o.results.length; j++) {
+                            var groupTitle = o.groups[j] ? o.groups[j].title : ('Group ' + (j + 1));
+                            var res = o.results[j];
+                            html += '<div>' + esc(groupTitle) + ': ' + esc(res.value || 'N/A');
+                            if (res.spread) html += ' (&plusmn;' + esc(res.spread) + ')';
+                            if (o.unit) html += ' ' + esc(o.unit);
+                            html += '</div>';
+                        }
+                        html += '</div>';
+                    }
+
+                    // Show p-values from analyses
+                    if (o.analyses && o.analyses.length > 0) {
+                        for (var j = 0; j < o.analyses.length; j++) {
+                            var a = o.analyses[j];
+                            if (a.p_value) {
+                                var pNum = parseFloat(a.p_value);
+                                var pClass = (pNum <= 0.05) ? 'p-sig' : 'p-nonsig';
+                                html += '<div class="outcome-result"><span class="p-value ' + pClass + '">p = ' + esc(a.p_value) + '</span>';
+                                if (a.method) html += ' (' + esc(a.method) + ')';
+                                html += '</div>';
+                            }
+                        }
+                    }
+                    html += '</div>';
+                }
+                html += '</div>';
+            }
+        }
+
+        // Adverse events summary (per trial)
+        if (t.adverse_events && t.adverse_events.groups && t.adverse_events.groups.length > 0) {
+            html += '<div style="margin-top: 8px; font-size: 0.85em; color: var(--text-dim)">';
+            html += '<strong>Adverse events:</strong> ';
+            var aeGroups = t.adverse_events.groups;
+            var parts = [];
+            for (var g = 0; g < aeGroups.length; g++) {
+                var grp = aeGroups[g];
+                if (grp.serious_at_risk > 0) {
+                    var rate = ((grp.serious_affected / grp.serious_at_risk) * 100).toFixed(1);
+                    parts.push(esc(grp.title) + ': ' + grp.serious_affected + '/' + grp.serious_at_risk + ' serious (' + rate + '%)');
+                }
+            }
+            html += parts.join('; ');
+            html += '</div>';
+        }
+
+        html += '</div>';
+        return html;
+    }
+
+    function overviewItem(value, label) {
+        return '<div class="overview-item"><div class="overview-value">' + value + '</div><div class="overview-label">' + label + '</div></div>';
+    }
+
+    function esc(s) {
+        if (!s) return '';
+        var d = document.createElement('div');
+        d.textContent = String(s);
+        return d.innerHTML;
+    }
+
+    function escAttr(s) {
+        return String(s).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    // Handle browser back/forward
+    window.addEventListener('popstate', function() {
+        if (window.location.hash) {
+            // Could re-load drug, but simpler to just go back to search
+        }
+        showSearch();
+    });
+
+    // Handle direct hash links
+    if (window.location.hash) {
+        var drugName = decodeURIComponent(window.location.hash.substring(1));
+        if (drugName) {
+            input.value = drugName;
+            doSearch(drugName.toLowerCase());
+        }
+    }
+})();
+</script>
+<p class="quest-board-feedback" style="margin:1.25rem auto;max-width:720px;padding:0 1rem;text-align:center;font-size:0.85rem;color:#888;">Have feedback or a related data lead? <a href="https://greattombproductions.github.io/quest-board/?project=clinical-trials#suggest" target="_blank" rel="noopener">Suggest it on the Quest Board</a>.</p>
+</body>
+</html>
